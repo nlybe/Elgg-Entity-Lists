@@ -33,6 +33,7 @@ return [
     'entity_lists:admin:elgg_objects:table:header:actions' => 'Actions',
     'entity_lists:admin:elgg_objects:view_entity' => 'View entity details',
     'entity_lists:admin:elgg_objects:view_owner' => 'View owner entity',
+    'entity_lists:admin:user:delete:confirm' => 'Permanently delete this user, including everything they own?',
     'entity_lists:admin:elgg_objects:view_container' => 'View container entity',
     
     // settings

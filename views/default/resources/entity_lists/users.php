@@ -4,31 +4,16 @@
  * @package entity_lists
  */
 
-$search = get_input('search');
+use Elgg\Exceptions\Http\PageNotFoundException;
+use EntityLists\DataTableQuery;
+use EntityLists\EntityListsOptions;
 
-$options = array(
-    'type' => 'user',
-    'limit' => 0,
-    'count' => true,
-);
-
-if ($search && !empty($search['value'])) {
-    $query = $search['value'];
-    
-    $options["wheres"] = [
-         function(\Elgg\Database\QueryBuilder $qb, $alias) use($query) {
-            $joined_alias = $qb->joinMetadataTable($alias, 'guid');
-            return $qb->compare("$joined_alias.value", 'like', "%$query%", ELGG_VALUE_STRING);
-         }
-    ];
+if (!EntityListsOptions::isUserEnabled()) {
+    throw new PageNotFoundException();
 }
 
-$totalEntries = elgg_get_entities($options);
-
-$options['count'] = false;
-$options['limit'] = max((int) get_input("length", elgg_get_config('default_limit')), 0);
-$options['offset'] = get_input ("start", 0);
-$entities = elgg_get_entities($options);
+$page = DataTableQuery::fetch(['type' => 'user']);
+$entities = $page['entities'];
 
 $dt_data = [];
 if ($entities) {    
@@ -53,24 +38,23 @@ if ($entities) {
         $dt_data_tmp['email'] = $e->email;
         $dt_data_tmp['created'] = date("r", $e->time_created);
         $dt_data_tmp['updated'] = date("r", $e->time_updated);
-        $dt_data_tmp['actions'] = elgg_view('output/url', array(
-            'href' => "action/entity/delete?guid={$e->getGUID()}",
+        // users are not deleted by entity/delete, and admins cannot delete themselves
+        $dt_data_tmp['actions'] = $e->guid === elgg_get_logged_in_user_guid() ? '' : elgg_view('output/url', array(
+            'href' => "action/admin/user/delete?guid={$e->getGUID()}",
             'text' => elgg_view_icon('remove'),
             'title' => elgg_echo('delete:this'),
             'is_action' => true,
-            'data-confirm' => elgg_echo('deleteconfirm'),
+            'data-confirm' => elgg_echo('entity_lists:admin:user:delete:confirm'),
         ));
 
         array_push($dt_data, $dt_data_tmp);       
     }
 } 
 
-$total_rows = count($entities);
-$draw = get_input('draw');
 $result = [
-    'draw' => isset($draw)?intval($draw):1,
-    'recordsTotal' => $totalEntries,
-    'recordsFiltered' => $totalEntries,
+    'draw' => $page['draw'],
+    'recordsTotal' => $page['recordsTotal'],
+    'recordsFiltered' => $page['recordsFiltered'],
     'data' => $dt_data,
 ];
 

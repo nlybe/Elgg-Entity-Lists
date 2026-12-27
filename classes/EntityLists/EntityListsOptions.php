@@ -22,7 +22,7 @@ class EntityListsOptions {
             return false;
         }
         
-        return trim(elgg_get_plugin_setting($setting_param, self::PLUGIN_ID)); 
+        return trim((string) elgg_get_plugin_setting($setting_param, self::PLUGIN_ID)); 
     }    
     
     /**

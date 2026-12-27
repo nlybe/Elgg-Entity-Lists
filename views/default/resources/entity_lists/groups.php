@@ -4,31 +4,16 @@
  * @package entity_lists
  */
 
-$search = get_input('search');
+use Elgg\Exceptions\Http\PageNotFoundException;
+use EntityLists\DataTableQuery;
+use EntityLists\EntityListsOptions;
 
-$options = array(
-    'type' => 'group',
-    'limit' => 0,
-    'count' => true,
-);
-
-if ($search && !empty($search['value'])) {
-    $query = $search['value'];
-    
-    $options["wheres"] = [
-         function(\Elgg\Database\QueryBuilder $qb, $alias) use($query) {
-            $joined_alias = $qb->joinMetadataTable($alias, 'guid');
-            return $qb->compare("$joined_alias.value", 'like', "%$query%", ELGG_VALUE_STRING);
-         }
-    ];
+if (!EntityListsOptions::isGroupEnabled()) {
+    throw new PageNotFoundException();
 }
 
-$totalEntries = elgg_get_entities($options);
-
-$options['count'] = false;
-$options['limit'] = max((int) get_input("length", elgg_get_config('default_limit')), 0);
-$options['offset'] = get_input ("start", 0);
-$entities = elgg_get_entities($options);
+$page = DataTableQuery::fetch(['type' => 'group']);
+$entities = $page['entities'];
 
 $dt_data = [];
 if ($entities) {
@@ -46,18 +31,18 @@ if ($entities) {
             'title' => elgg_echo('entity_lists:admin:elgg_objects:view_entity'),
             'is_trusted' => true,
         )); 
-        $dt_data_tmp['owner'] = elgg_view('output/url', array(
+        $dt_data_tmp['owner'] = $owner ? elgg_view('output/url', array(
             'href' => $owner->getURL(),
-            'text' => ($owner instanceof \ElggUser?$owner->name:$owner->title),
+            'text' => $owner->getDisplayName(),
             'title' => elgg_echo('entity_lists:admin:elgg_objects:view_owner'),
             'is_trusted' => true,
-        ));
-        $dt_data_tmp['container'] = elgg_view('output/url', array(
+        )) : '';
+        $dt_data_tmp['container'] = $container ? elgg_view('output/url', array(
             'href' => $container->getURL(),
-            'text' => (($container instanceof \ElggUser) || ($container instanceof \ElggGroup)?$container->name:$container->title),
+            'text' => $container->getDisplayName(),
             'title' => elgg_echo('entity_lists:admin:elgg_objects:view_container'),
             'is_trusted' => true,
-        ));
+        )) : '';
         
         $dt_data_tmp['access'] = $e->access_id;
         $dt_data_tmp['created'] = date("r", $e->time_created);
@@ -74,12 +59,10 @@ if ($entities) {
     }
 } 
 
-$total_rows = count($entities);
-$draw = get_input('draw');
 $result = [
-    'draw' => isset($draw)?intval($draw):1,
-    'recordsTotal' => $totalEntries,
-    'recordsFiltered' => $totalEntries,
+    'draw' => $page['draw'],
+    'recordsTotal' => $page['recordsTotal'],
+    'recordsFiltered' => $page['recordsFiltered'],
     'data' => $dt_data,
 ];
 
