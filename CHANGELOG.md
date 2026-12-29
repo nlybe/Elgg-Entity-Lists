@@ -1,6 +1,6 @@
 # Change Log
 
-## 6.0 (December 2026)
+## 6.9 (December 2026)
 
 - Upgraded for Elgg 6.x compatibility (requires PHP 8.1 and datatables_api 6.x)
 - Fixed: admin CSS is now extended on **admin.css**
