@@ -12,11 +12,11 @@ require_once(dirname(__FILE__) . '/lib/events.php');
 return [
     'plugin' => [
         'name' => 'Entity Lists',
-		'version' => '6.9',
+		'version' => '7.10',
 		'dependencies' => [
 			'datatables_api' => [
 				'must_be_active' => true,
-                'version' => '>=6'
+                'version' => '>=7'
 			]
 		],
 	],
